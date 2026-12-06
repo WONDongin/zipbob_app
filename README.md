@@ -57,7 +57,7 @@ flowchart LR
 
 ### 📌 담당 핵심 파트
 
-> 회원 인증과 즐겨찾기 API를 만들고, 관리자 웹 개발과 Flutter 화면 연동을 맡았습니다. 백엔드 테스트와 CI도 설정했습니다.
+> 회원 인증과 즐겨찾기 API를 만들고, 관리자 웹 개발과 Flutter 화면 연동을 맡았습니다. <br> 백엔드 테스트와 CI도 설정했습니다.
 
 #### 담당 기능 간 연결
 
@@ -154,7 +154,10 @@ flowchart TD
 ```
 
 Spring Boot 서버 한 곳에서 앱 API와 관리자 웹을 함께 운영합니다. <br>
-Spring Security 필터 체인을 나눠 앱 API는 JWT로, 관리자 웹은 세션과 `ADMIN` 권한으로 접근을 확인합니다. <br>
+Spring Security 필터 체인을 나눠 앱 API는 JWT로, 관리자 웹은 세션과 `ADMIN` 권한으로 접근을 확인합니다. 
+
+<br>
+
 서버는 메뉴 이미지 파일을 지정된 디렉터리에 저장합니다. <br>
 모바일 앱은 보안 저장소에 보관한 토큰으로 로그인 상태를 복원합니다. 웹은 토큰을 메모리에 두기 때문에 새로고침하면 다시 로그인해야 합니다.
 
@@ -171,9 +174,9 @@ flowchart LR
     C --> D["검증 · 1건 성공, 1건 401"]
 ```
 
-- **문제 상황** 토큰이 만료됐을 때 즐겨찾기와 최근 본 레시피를 같이 열면 두 요청 모두 `401`을 받을 수 있습니다. 둘 다 재발급을 시도하면 서버에 같은 Refresh Token이 두 번 들어갑니다.
-- **해결 코드** Flutter의 `AuthService._refresh()`는 진행 중인 재발급을 `_refreshing`에 두고 두 요청이 같은 결과를 기다리게 합니다. 새 Access Token을 받으면 각자 원래 API를 한 번 다시 호출합니다. 서버는 `findByTokenHashForUpdate()`로 해당 토큰 행을 잠근 뒤, 같은 트랜잭션에서 기존 토큰을 지우고 새 토큰을 저장합니다.
-- **검증** PostgreSQL에 같은 Refresh Token으로 재발급 요청 두 건을 동시에 보내는 테스트를 세 번 돌렸습니다. 매번 한 건만 성공하고 나머지는 `401`을 받았습니다. 성공한 요청이 받은 새 토큰으로 다시 갱신하는 것도 확인했습니다.
+- **문제 상황** 토큰이 만료됐을 때 즐겨찾기와 최근 본 레시피를 같이 열면 두 요청 모두 `401`을 받을 수 있습니다. <br> 둘 다 재발급을 시도하면 서버에 같은 Refresh Token이 두 번 들어갑니다.
+- **해결 코드** Flutter의 `AuthService._refresh()`는 진행 중인 재발급을 `_refreshing`에 두고 두 요청이 같은 결과를 기다리게 합니다. <br> 새 Access Token을 받으면 각자 원래 API를 한 번 다시 호출합니다. 서버는 `findByTokenHashForUpdate()`로 해당 토큰 행을 잠근 뒤, 같은 트랜잭션에서 기존 토큰을 지우고 새 토큰을 저장합니다.
+- **검증** PostgreSQL에 같은 Refresh Token으로 재발급 요청 두 건을 동시에 보내는 테스트를 세 번 돌렸습니다. <br> 매번 한 건만 성공하고 나머지는 `401`을 받았습니다. 성공한 요청이 받은 새 토큰으로 다시 갱신하는 것도 확인했습니다.
 
 [Flutter 인증 코드](lib/services/auth_service.dart) · [서버 토큰 처리](https://github.com/hyeseon1020/zipbob_back/blob/main/src/main/java/com/zipbob/zipbob_backend/service/RefreshTokenService.java) · [동시 재발급 통합 테스트](https://github.com/hyeseon1020/zipbob_back/blob/main/src/integrationTest/java/com/zipbob/zipbob_backend/service/RefreshTokenConcurrencyIntegrationTest.java)
 
@@ -190,9 +193,9 @@ flowchart LR
     D --> E
 ```
 
-- **문제 상황** 새 이미지를 디스크에 저장한 뒤 DB 업데이트에 실패하면 DB는 이전 이미지 정보를 가리킵니다. 이때 기존 파일을 미리 지웠다면 화면에서 이미지가 깨지고, 새 파일은 연결된 메뉴 없이 남습니다.
-- **해결 코드** `AdminMenuService`에서 새 이미지를 다른 이름으로 저장했습니다. DB가 커밋되면 `afterCommit()`에서 기존 파일을 지웁니다. 롤백되면 `afterCompletion()`에서 새 파일을 지웁니다.
-- **검증** 정상 교체에서는 커밋 전까지 기존 파일이 남아 있고, 커밋 후 지워지는지 확인했습니다. 롤백 테스트에서는 새 파일을 저장하고 DB를 변경한 뒤 일부러 예외를 냈습니다. 기존 이미지 정보와 파일은 남고 새 파일만 지워지는지 확인했습니다.
+- **문제 상황** 새 이미지를 디스크에 저장한 뒤 DB 업데이트에 실패하면 DB는 이전 이미지 정보를 가리킵니다. <br> 이때 기존 파일을 미리 지웠다면 화면에서 이미지가 깨지고, 새 파일은 연결된 메뉴 없이 남습니다.
+- **해결 코드** `AdminMenuService`에서 새 이미지를 다른 이름으로 저장했습니다. <br> DB가 커밋되면 `afterCommit()`에서 기존 파일을 지웁니다. 롤백되면 `afterCompletion()`에서 새 파일을 지웁니다.
+- **검증** 정상 교체에서는 커밋 전까지 기존 파일이 남아 있고, 커밋 후 지워지는지 확인했습니다. <br> 롤백 테스트에서는 새 파일을 저장하고 DB를 변경한 뒤 일부러 예외를 냈고, 기존 이미지 정보와 파일은 남고 새 파일만 지워지는지 확인했습니다.
 
 [관리자 메뉴 서비스](https://github.com/hyeseon1020/zipbob_back/blob/main/src/main/java/com/zipbob/zipbob_backend/admin/service/AdminMenuService.java) · [이미지 교체 통합 테스트](https://github.com/hyeseon1020/zipbob_back/blob/main/src/integrationTest/java/com/zipbob/zipbob_backend/admin/service/AdminMenuImageReplaceIntegrationTest.java) · [DB·파일 롤백 통합 테스트](https://github.com/hyeseon1020/zipbob_back/blob/main/src/integrationTest/java/com/zipbob/zipbob_backend/admin/service/AdminMenuRollbackIntegrationTest.java)
 
@@ -207,9 +210,9 @@ flowchart LR
     C --> D["검증 · 1건만 저장, 다른 회원 기록 유지"]
 ```
 
-- **문제 상황** 같은 메뉴를 연달아 등록하면 같은 회원의 즐겨찾기가 두 번 저장될 수 있습니다. 삭제할 때 메뉴 ID만 기준으로 삼으면 그 메뉴를 담은 다른 회원의 기록까지 지워질 수 있습니다.
-- **해결 코드** `LikeController`가 로그인 정보에서 회원 ID를 가져옵니다. `LikeRepository.insertIfAbsent()`는 `ON CONFLICT (user_id, menu_id) DO NOTHING`으로 이미 저장된 조합이면 건너뜁니다. 조회와 삭제에도 회원 ID 조건을 넣었습니다.
-- **검증** 같은 회원으로 같은 메뉴를 두 번 등록해도 DB에는 한 건만 남았습니다. 두 회원이 같은 메뉴를 담은 뒤 한 명이 삭제했을 때, 다른 한 명의 기록은 그대로 남았습니다.
+- **문제 상황** 같은 메뉴를 연달아 등록하면 같은 회원의 즐겨찾기가 두 번 저장될 수 있습니다. <br> 삭제할 때 메뉴 ID만 기준으로 삼으면 그 메뉴를 담은 다른 회원의 기록까지 지워질 수 있습니다.
+- **해결 코드** `LikeController`가 로그인 정보에서 회원 ID를 가져옵니다. <br> `LikeRepository.insertIfAbsent()`는 `ON CONFLICT (user_id, menu_id) DO NOTHING`으로 이미 저장된 조합이면 건너뜁니다. <br> 조회와 삭제에도 회원 ID 조건을 넣었습니다.
+- **검증** 같은 회원으로 같은 메뉴를 두 번 등록해도 DB에는 한 건만 남았습니다. <br> 두 회원이 같은 메뉴를 담은 뒤 한 명이 삭제했을 때, 다른 한 명의 기록은 그대로 남았습니다.
 
 [즐겨찾기 컨트롤러](https://github.com/hyeseon1020/zipbob_back/blob/main/src/main/java/com/zipbob/zipbob_backend/controller/LikeController.java) · [즐겨찾기 저장 쿼리](https://github.com/hyeseon1020/zipbob_back/blob/main/src/main/java/com/zipbob/zipbob_backend/repository/LikeRepository.java) · [즐겨찾기 통합 테스트](https://github.com/hyeseon1020/zipbob_back/blob/main/src/integrationTest/java/com/zipbob/zipbob_backend/repository/LikeRepositoryIntegrationTest.java)
 
@@ -229,7 +232,7 @@ flowchart LR
 ```
 
 - **백엔드** JUnit·MockMvc로 인증과 HTTP 응답을 확인합니다. 토큰 동시 갱신과 DB 제약조건은 PostgreSQL 통합 테스트에서 확인합니다. <br>
-  PR을 올리거나 `main`·`dev`에 푸시하면 GitHub Actions에서 Java 21로 빌드하고 기본 테스트와 PostgreSQL 18 통합 테스트를 돌립니다. 테스트 결과는 실행 페이지에 남습니다. <br>
+  PR을 올리거나 `main`·`dev`에 푸시하면 GitHub Actions에서 Java 21로 빌드하고 기본 테스트와 PostgreSQL 18 통합 테스트를 돌립니다. <br> 테스트 결과는 실행 페이지에 남습니다. <br>
   [백엔드 CI 실행 이력](https://github.com/hyeseon1020/zipbob_back/actions/workflows/backend-ci.yml)
 - **프론트** 정적 분석은 `flutter analyze`로 실행합니다. <br>
   `flutter test test/api_connection_test.dart`는 백엔드의 `GET /api/test`와 테스트 데이터가 필요합니다. [프론트 테스트 코드](test)
@@ -238,7 +241,7 @@ flowchart LR
 
 ### 📌 로컬 실행
 
-1. [백엔드 실행 안내](https://github.com/hyeseon1020/zipbob_back#-로컬-실행)에 따라 JDK 21, PostgreSQL, 초기 데이터를 준비하고 Spring Boot를 실행합니다. 이메일 인증을 확인하려면 SMTP 설정도 필요합니다.
+1. [백엔드 실행 안내](https://github.com/hyeseon1020/zipbob_back#-로컬-실행)에 따라 JDK 21, PostgreSQL, 초기 데이터를 준비하고 Spring Boot를 실행합니다. <br> 이메일 인증을 확인하려면 SMTP 설정도 필요합니다.
 2. Dart SDK `^3.13.4`에 맞는 Flutter SDK를 준비하고 아래 명령을 실행합니다.
 
 ```bash
